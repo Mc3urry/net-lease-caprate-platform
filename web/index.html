@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Net-Lease Cap-Rate Intelligence</title>
+  <meta name="viewport" content="initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <link rel="stylesheet" href="https://js.arcgis.com/4.29/esri/themes/dark/main.css" />
+  <script src="https://js.arcgis.com/4.29/"></script>
+  <style>
+    html,body,#viewDiv{padding:0;margin:0;height:100%;width:100%;
+      font-family:system-ui,Segoe UI,Arial}
+    /* login overlay */
+    #login{position:absolute;inset:0;z-index:200;background:rgba(6,14,26,.92);
+      display:flex;align-items:center;justify-content:center}
+    #card{background:#12233a;color:#e8eef6;padding:26px 26px 22px;border-radius:14px;
+      width:330px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+    #card h1{font-size:17px;margin:0 0 2px;color:#8fc0f0}
+    #card p{font-size:12px;color:#7f93aa;margin:0 0 16px}
+    #card label{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#6f86a0;display:block;margin:10px 0 4px}
+    #card input{width:100%;box-sizing:border-box;background:#1b3350;color:#e8eef6;
+      border:1px solid #274563;border-radius:8px;padding:8px;font-size:13px}
+    #roles{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+    #roles button{flex:1;min-width:56px;background:#1b3350;color:#c3d0e0;border:1px solid #274563;
+      border-radius:7px;padding:6px 4px;font-size:11px;cursor:pointer}
+    #roles button:hover{background:#264a70}
+    #signin{width:100%;margin-top:16px;background:#2b6cb0;color:#fff;border:0;border-radius:8px;
+      padding:10px;font-size:14px;font-weight:600;cursor:pointer}
+    #signin:hover{background:#3178bd}
+    #loginErr{color:#e88;font-size:12px;margin-top:8px;min-height:14px}
+    /* panel */
+    #panel{position:absolute;top:14px;right:14px;z-index:99;background:#12233a;
+      color:#e8eef6;padding:14px 16px;border-radius:12px;width:308px;
+      max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 8px 26px rgba(0,0,0,.45);display:none}
+    #panel h1{font-size:15px;margin:0 0 2px;color:#8fc0f0}
+    .who{font-size:12px;color:#9fd0a0;margin:0 0 2px}
+    .who b{color:#e8eef6}
+    #signout{color:#7fa8d8;cursor:pointer;font-size:11px}
+    .sub{font-size:11px;color:#7f93aa;margin:0 0 8px}
+    .m{font-size:12px;color:#c3d0e0;margin:3px 0}
+    .stat{display:flex;justify-content:space-between;font-size:12px;margin:2px 0}
+    .stat b{color:#e8eef6}.grn{color:#2ecc71}.red{color:#e74c3c}.yel{color:#f1c40f}
+    hr{border:0;border-top:1px solid #25405f;margin:10px 0}
+    .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#6f86a0;margin:8px 0 4px}
+    .seg{display:flex;gap:4px;flex-wrap:wrap}
+    .seg button{flex:1;min-width:50px;background:#1b3350;color:#c3d0e0;border:1px solid #274563;
+      border-radius:7px;padding:5px 4px;font-size:11px;cursor:pointer}
+    .seg button.on{background:#2b5580;color:#fff;border-color:#3d78ad}
+    select,input[type=range],input[type=number]{width:100%;box-sizing:border-box;background:#1b3350;
+      color:#e8eef6;border:1px solid #274563;border-radius:7px;padding:5px;font-size:12px}
+    .caps span{display:inline-block;font-size:11px;padding:2px 7px;border-radius:20px;margin:2px 3px 0 0}
+    .cap-y{background:#1c3d2a;color:#7fe0a0}.cap-n{background:#3a2430;color:#e090a0}
+    .tool{background:#0f1e30;border:1px solid #223e5c;border-radius:9px;padding:9px;margin:6px 0}
+    .tool.locked{opacity:.5}
+    .tool button{width:100%;background:#2b6cb0;color:#fff;border:0;border-radius:7px;padding:7px;
+      font-size:12px;cursor:pointer;margin-top:6px}
+    .tool button:disabled{background:#3a4a5c;cursor:not-allowed}
+    .row{display:flex;gap:6px}.row>*{flex:1}
+    .out{font-size:12px;margin-top:7px;color:#c3d0e0}
+    .out .big{font-size:20px;font-weight:700;color:#8fe0b0}
+    .legend span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+    .top{font-size:11px;margin:3px 0;cursor:pointer;display:flex;justify-content:space-between;
+      padding:3px 6px;border-radius:6px}.top:hover{background:#1b3350}.top .r{color:#2ecc71}
+  </style>
+</head>
+<body>
+  <div id="viewDiv"></div>
+
+  <!-- ===== Login ===== -->
+  <div id="login">
+    <div id="card">
+      <h1>Net-Lease Cap-Rate Intelligence</h1>
+      <p>Sign in — each role sees different capabilities.</p>
+      <label>Quick sign-in (demo roles)</label>
+      <div id="roles">
+        <button data-u="admin">admin</button>
+        <button data-u="analyst">analyst</button>
+        <button data-u="broker">broker</button>
+        <button data-u="client">client</button>
+        <button data-u="readonly">readonly</button>
+      </div>
+      <label>Username</label><input id="u" value="analyst" autocomplete="username"/>
+      <label>Password</label><input id="p" type="password" value="analyst" autocomplete="current-password"/>
+      <button id="signin">Sign in</button>
+      <div id="loginErr"></div>
+      <div style="font-size:11px;color:#5f7387;margin-top:10px">Demo: password = username.
+        Roles differ in access — e.g. <b>readonly</b> can view only; <b>client</b> adds 1031 matching;
+        <b>analyst/broker</b> add fair-cap prediction &amp; explainability.</div>
+    </div>
+  </div>
+
+  <!-- ===== Panel ===== -->
+  <div id="panel">
+    <h1>Net-Lease Cap-Rate Intelligence</h1>
+    <div class="who">Signed in: <b id="whoName">–</b> · <span id="signout">sign out</span></div>
+    <div class="sub" id="statusLine">loading…</div>
+    <div class="m" id="model"></div>
+    <div class="m" id="drivers" style="color:#7f93aa"></div>
+
+    <div class="lbl">Your capabilities</div>
+    <div class="caps" id="caps"></div>
+
+    <hr/>
+    <div class="lbl">Signal</div>
+    <div class="seg" id="segSignal">
+      <button data-v="ALL" class="on">All</button>
+      <button data-v="UNDERPRICED">Under</button>
+      <button data-v="FAIR">Fair</button>
+      <button data-v="RICH">Rich</button>
+    </div>
+    <div class="lbl">Sector</div>
+    <select id="selSector"><option value="ALL">All sectors</option></select>
+    <div class="lbl">Min mispricing (bps) — <span id="resVal">0</span></div>
+    <input type="range" id="resRange" min="0" max="300" step="10" value="0"/>
+
+    <hr/>
+    <div class="stat"><span>Showing</span><b id="cShow">–</b></div>
+    <div class="stat"><span class="grn">Underpriced</span><b id="cUnder">–</b></div>
+    <div class="stat"><span class="yel">Fair</span><b id="cFair">–</b></div>
+    <div class="stat"><span class="red">Rich</span><b id="cRich">–</b></div>
+    <div class="stat"><span>Avg |residual|</span><b id="cAvg">–</b></div>
+    <div class="lbl">Top underpriced (click to zoom)</div>
+    <div id="topList"></div>
+
+    <!-- role-gated tools (hidden entirely when locked for the role) -->
+    <div id="toolsSection">
+    <hr/>
+    <div class="lbl">Tools</div>
+    <div class="tool" id="toolPredict">
+      <div style="font-size:12px;font-weight:600">Predict fair cap rate <span id="pLock" style="color:#e090a0"></span></div>
+      <div class="row">
+        <select id="pSector"></select>
+        <select id="pTier"><option>IG</option><option>sub-IG</option><option>unrated</option></select>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <input id="pTerm" type="number" value="12" min="1" max="25" title="remaining term (yrs)"/>
+        <input id="pRent" type="number" value="40" min="4" title="rent $/sf"/>
+      </div>
+      <button id="pBtn">Predict</button>
+      <div class="out" id="pOut"></div>
+    </div>
+    <div class="tool" id="toolMatch">
+      <div style="font-size:12px;font-weight:600">1031 replacement match <span id="mLock" style="color:#e090a0"></span></div>
+      <div class="row">
+        <input id="mPrice" type="number" value="5000000" title="relinquished price"/>
+        <select id="mSector"></select>
+      </div>
+      <select id="mState" style="margin-top:6px"></select>
+      <button id="mBtn">Find replacements</button>
+      <div class="out" id="mOut"></div>
+    </div>
+    </div><!-- /toolsSection -->
+
+    <hr/>
+    <div class="m legend"><span style="background:#2ecc71"></span>Underpriced (asking cap &gt; model)</div>
+    <div class="m legend"><span style="background:#f1c40f"></span>Fair</div>
+    <div class="m legend"><span style="background:#e74c3c"></span>Rich (asking cap &lt; model)</div>
+    <div class="m" style="color:#6f86a0;margin-top:6px">Dot size = deal price · clusters show counts.</div>
+  </div>
+
+  <script>
+  // capabilities per role (mirrors server-side RBAC; server is the real gate)
+  const CAPS = {
+    admin:    {predict:true, match:true, explain:true},
+    analyst:  {predict:true, match:true, explain:true},
+    broker:   {predict:true, match:true, explain:true},
+    client:   {predict:false, match:true, explain:false},
+    readonly: {predict:false, match:false, explain:false}
+  };
+  const state = { signal:"ALL", sector:"ALL", minres:0 };
+  let API, TOKEN, ROLE, USER, LAYER, VIEW, MAPMOD={}, PROPS=[];
+  let mapResolve; const mapReady = new Promise(r => (mapResolve = r));
+  const H = () => ({Authorization:`Bearer ${TOKEN}`});
+  const marker = c => ({type:"simple-marker",color:c,size:8,outline:{color:[8,20,34],width:.5}});
+
+  async function resolveApi(){
+    const same = `${location.protocol}//${location.host}`;
+    try { const r = await fetch(`${same}/api/health`); if (r.ok) return `${same}/api`; } catch(e){}
+    return `http://${location.hostname}:8000`;
+  }
+  async function doLogin(user, pass){
+    API = API || await resolveApi();
+    const body = new URLSearchParams({username:user, password:pass});
+    const r = await fetch(`${API}/auth/token`, {method:"POST", body});
+    if (!r.ok) throw new Error("Invalid credentials");
+    TOKEN = (await r.json()).access_token;
+    const me = await (await fetch(`${API}/auth/me`, {headers:H()})).json();
+    USER = me.username; ROLE = me.role;
+  }
+
+  function applyRole(){
+    whoName.textContent = `${USER} (${ROLE})`;
+    const c = CAPS[ROLE] || CAPS.readonly;
+    caps.innerHTML =
+      `<span class="cap-y">view map</span>`+
+      `<span class="${c.predict?'cap-y':'cap-n'}">predict ${c.predict?'✓':'✕'}</span>`+
+      `<span class="${c.match?'cap-y':'cap-n'}">1031 match ${c.match?'✓':'✕'}</span>`+
+      `<span class="${c.explain?'cap-y':'cap-n'}">explain ${c.explain?'✓':'✕'}</span>`;
+    gate(toolPredict, c.predict);
+    gate(toolMatch,   c.match);
+    // hide the whole Tools section if this role has no tools at all
+    toolsSection.style.display = (c.predict || c.match) ? "" : "none";
+  }
+  function gate(box, ok){
+    box.style.display = ok ? "" : "none";   // locked tools are hidden entirely
+  }
+
+  function whereClause(){
+    const c=[];
+    if(state.signal!=="ALL") c.push(`signal='${state.signal}'`);
+    if(state.sector!=="ALL") c.push(`sector='${state.sector}'`);
+    if(state.minres>0)       c.push(`residual_bps >= ${state.minres}`);
+    return c.length ? c.join(" AND ") : "1=1";
+  }
+  const matches = p =>
+    (state.signal==="ALL"||p.signal===state.signal) &&
+    (state.sector==="ALL"||p.sector===state.sector) &&
+    (state.minres===0    ||p.residual_bps>=state.minres);
+
+  function refresh(){
+    if(LAYER) LAYER.definitionExpression = whereClause();
+    const f = PROPS.filter(matches), by = s => f.filter(p=>p.signal===s).length;
+    const avg = f.length ? Math.round(f.reduce((a,p)=>a+Math.abs(p.residual_bps),0)/f.length):0;
+    cShow.textContent=`${f.length.toLocaleString()} of ${PROPS.length.toLocaleString()}`;
+    cUnder.textContent=by("UNDERPRICED").toLocaleString();
+    cFair.textContent=by("FAIR").toLocaleString();
+    cRich.textContent=by("RICH").toLocaleString();
+    cAvg.textContent=`${avg} bps`;
+    const top=f.filter(p=>p.residual_bps>0).sort((a,b)=>b.residual_bps-a.residual_bps).slice(0,6);
+    topList.innerHTML=top.map(p=>`<div class="top" data-lng="${p.lng}" data-lat="${p.lat}">
+      <span>${p.tenant_name} · ${p.state}</span><span class="r">+${Math.round(p.residual_bps)}</span></div>`).join("")
+      || `<div class="m" style="color:#6f86a0">none in this filter</div>`;
+    topList.querySelectorAll(".top").forEach(el=>el.onclick=()=>
+      VIEW.goTo({center:[+el.dataset.lng,+el.dataset.lat],zoom:11}));
+  }
+
+  async function loadData(){
+    await mapReady;                         // wait until the ArcGIS view is ready
+    statusLine.textContent = "loading…";
+    const m = await (await fetch(`${API}/model/metrics`,{headers:H()})).json();
+    model.textContent = `Model ${m.model_version} · MAE ${m.mae_bps} bps · R² ${m.r2}`;
+    try{ const ex=await(await fetch(`${API}/model/explain`,{headers:H()})).json();
+      const t=(ex.global_importances||[]).slice(0,3).map(d=>d.feature).join(", ");
+      if(t) drivers.textContent=`Top drivers: ${t}`; }catch(e){}
+
+    const gj = await (await fetch(`${API}/deals/map/geojson`,{headers:H()})).json();
+    PROPS = gj.features.map(f=>({...f.properties,
+      lng:f.geometry.coordinates[0], lat:f.geometry.coordinates[1]}));
+    statusLine.textContent = `${PROPS.length.toLocaleString()} live listings scored`;
+
+    const sectors=[...new Set(PROPS.map(p=>p.sector))].sort();
+    const states=[...new Set(PROPS.map(p=>p.state))].sort();
+    fill(selSector, sectors, "All sectors"); fill(pSector, sectors); fill(mSector, sectors);
+    fill(mState, states);
+
+    const {Map, FeatureLayer} = MAPMOD;
+    if(LAYER) VIEW.map.remove(LAYER);
+    const graphics = gj.features.map((f,i)=>({
+      geometry:{type:"point",longitude:f.geometry.coordinates[0],latitude:f.geometry.coordinates[1]},
+      attributes:{OBJECTID:i+1, ...f.properties}}));
+    LAYER = new FeatureLayer({
+      source:graphics, objectIdField:"OBJECTID", geometryType:"point",
+      spatialReference:{wkid:4326},
+      fields:[{name:"OBJECTID",type:"oid"},{name:"deal_id",type:"string"},
+        {name:"tenant_name",type:"string"},{name:"sector",type:"string"},
+        {name:"credit_tier",type:"string"},{name:"cap_rate",type:"double"},
+        {name:"predicted_cap",type:"double"},{name:"residual_bps",type:"double"},
+        {name:"signal",type:"string"},{name:"price",type:"double"},
+        {name:"metro",type:"string"},{name:"state",type:"string"},
+        {name:"remaining_term_years",type:"double"}],
+      renderer:{type:"unique-value",field:"signal",uniqueValueInfos:[
+          {value:"UNDERPRICED",symbol:marker([46,204,113])},
+          {value:"FAIR",symbol:marker([241,196,15])},
+          {value:"RICH",symbol:marker([231,76,60])}],
+        visualVariables:[{type:"size",field:"price",
+          stops:[{value:500000,size:6},{value:15000000,size:22}]}]},
+      popupTemplate:{title:"{tenant_name} — {sector}",content:[{type:"fields",fieldInfos:[
+        {fieldName:"credit_tier",label:"Credit tier"},{fieldName:"state",label:"State"},
+        {fieldName:"metro",label:"Market"},
+        {fieldName:"remaining_term_years",label:"Remaining term (yrs)",format:{places:1}},
+        {fieldName:"cap_rate",label:"Asking cap %",format:{places:2}},
+        {fieldName:"predicted_cap",label:"Model fair cap %",format:{places:2}},
+        {fieldName:"residual_bps",label:"Residual (bps)",format:{places:0}},
+        {fieldName:"signal",label:"Signal"},
+        {fieldName:"price",label:"Price ($)",format:{digitSeparator:true,places:0}}]}]},
+      featureReduction:{type:"cluster",clusterRadius:"70px",clusterMinSize:"16px",clusterMaxSize:"46px",
+        fields:[{name:"avg_residual",alias:"avg residual",onStatisticField:"residual_bps",statisticType:"avg"}],
+        popupTemplate:{title:"{cluster_count} listings",content:"Average residual: {avg_residual} bps",
+          fieldInfos:[{fieldName:"avg_residual",format:{places:0}}]},
+        labelingInfo:[{deconflictionStrategy:"none",
+          labelExpressionInfo:{expression:"Text($feature.cluster_count,'#,###')"},
+          symbol:{type:"text",color:"#ffffff",font:{weight:"bold",size:"11px"}}}]}
+    });
+    VIEW.map.add(LAYER);
+    // deal-level explainability is a role-gated capability (analyst/broker/admin)
+    if((CAPS[ROLE]||{}).explain && LAYER.popupTemplate)
+      LAYER.popupTemplate.actions = [{id:"explain", title:"Why this cap?"}];
+    await LAYER.when();
+    const ext = await LAYER.queryExtent();
+    if(ext.extent) VIEW.goTo(ext.extent.expand(1.15)).catch(()=>{});
+    refresh();
+  }
+  function fill(sel, arr, allLabel){
+    sel.innerHTML = (allLabel?`<option value="ALL">${allLabel}</option>`:"") +
+      arr.map(v=>`<option value="${v}">${v}</option>`).join("");
+  }
+
+  // ---- role-gated tool calls (server enforces; UI reflects) ----
+  async function predict(){
+    pOut.textContent="…";
+    const b={sector:pSector.value, credit_tier:pTier.value, state:"TX",
+      remaining_term_years:+pTerm.value, rent_psf:+pRent.value};
+    const r=await fetch(`${API}/predict`,{method:"POST",
+      headers:{...H(),"Content-Type":"application/json"},body:JSON.stringify(b)});
+    if(r.status===403){ pOut.innerHTML=`<span style="color:#e090a0">403 — your role can't predict.</span>`; return; }
+    const j=await r.json();
+    pOut.innerHTML=`Fair cap: <span class="big">${j.predicted_cap}%</span>`;
+  }
+  async function match1031(){
+    mOut.textContent="…";
+    const b={price:+mPrice.value, sector:mSector.value, state:mState.value, top:5};
+    const r=await fetch(`${API}/exchange/1031/match`,{method:"POST",
+      headers:{...H(),"Content-Type":"application/json"},body:JSON.stringify(b)});
+    if(r.status===403){ mOut.innerHTML=`<span style="color:#e090a0">403 — your role can't run 1031 matching.</span>`; return; }
+    const j=await r.json();
+    const d=j.deadlines||{};
+    mOut.innerHTML=`<div style="color:#7f93aa">ID by ${d.identify_by} · close by ${d.close_by}</div>`+
+      (j.candidates||[]).map(c=>`<div class="top"><span>${c.tenant_name} · ${c.state}</span>`+
+        `<span class="r">${c.cap_rate}%</span></div>`).join("");
+  }
+
+  // ---- sign-in flow ----
+  async function signIn(user, pass){
+    loginErr.textContent = "";
+    try{
+      await doLogin(user, pass);
+      login.style.display = "none"; panel.style.display = "block";
+      applyRole();
+      await loadData();
+    }catch(e){
+      loginErr.textContent = (""+e).includes("Invalid") ? "Invalid credentials."
+        : "API offline — start it with: docker compose up";
+      console.error(e);
+    }
+  }
+
+  // ---- DOM wiring — attached immediately so the login box always works,
+  //      independent of whether the ArcGIS SDK has finished loading ----
+  signin.onclick = () => signIn(u.value.trim(), p.value);
+  document.querySelectorAll("#roles button").forEach(b => b.onclick = () => {
+    u.value = b.dataset.u; p.value = b.dataset.u; signIn(b.dataset.u, b.dataset.u);
+  });
+  p.addEventListener("keydown", e => { if(e.key === "Enter") signin.click(); });
+  signout.onclick = () => { TOKEN = null; panel.style.display = "none"; login.style.display = "flex"; };
+  segSignal.querySelectorAll("button").forEach(b => b.onclick = () => {
+    segSignal.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); state.signal = b.dataset.v; refresh();
+  });
+  selSector.onchange = e => { state.sector = e.target.value; refresh(); };
+  resRange.oninput = e => { state.minres = +e.target.value; resVal.textContent = e.target.value; refresh(); };
+  pBtn.onclick = predict; mBtn.onclick = match1031;
+
+  // ---- map init (async); resolves mapReady when the view is usable ----
+  require(["esri/Map","esri/views/MapView","esri/layers/FeatureLayer"],
+  (Map, MapView, FeatureLayer) => {
+    MAPMOD = {Map, FeatureLayer};
+    VIEW = new MapView({container:"viewDiv",
+      map:new Map({basemap:"dark-gray-vector"}), center:[-96,40], zoom:4});
+    VIEW.when(() => {
+      try {
+        // role-gated deal explainability via a popup action -> /deals/{id}/explain
+        VIEW.popup.on("trigger-action", async (e) => {
+          if (e.action.id !== "explain") return;
+          const g = VIEW.popup.selectedFeature;
+          if (!g || !g.attributes || !g.attributes.deal_id) return;
+          VIEW.popup.content = "Explaining…";
+          try {
+            const j = await (await fetch(`${API}/deals/${g.attributes.deal_id}/explain`,
+              {headers:H()})).json();
+            const rows = (j.drivers||[]).map(d =>
+              `${d.feature}: ${d.contribution_pct_pts>0?'+':''}${d.contribution_pct_pts} pts`).join("<br/>");
+            VIEW.popup.content = `<b>Model fair cap ${j.predicted_cap}%</b><br/>`+
+              `<span style="color:#7f93aa">Top drivers vs. a baseline deal:</span><br/>${rows}`;
+          } catch(err){ VIEW.popup.content = "Explain unavailable for your role."; }
+        });
+      } catch(err){ console.warn("popup action unavailable", err); }
+      mapResolve();
+    });
+  });
+  </script>
+</body>
+</html>

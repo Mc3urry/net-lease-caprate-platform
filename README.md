@@ -1,0 +1,140 @@
+# National Net-Lease Cap-Rate Intelligence Platform
+
+A full-stack, spatially-aware system that ingests single-tenant net-lease (STNL) property
+listings and comps, **predicts a fair cap rate** from tenant credit, remaining lease term,
+sector, escalations, location and interest rates, **flags mispriced deals**, and serves it
+all through a REST API and a national ArcGIS deal map.
+
+> Portfolio project mirroring the class of tool **SRS Capital Markets** ($3.5B in 2025)
+> builds for its net-lease investor clients. Reuses a PostGIS + GeoPandas ETL +
+> scikit-learn + FastAPI + React/ArcGIS architecture.
+
+---
+
+## Why it exists
+
+Cap rate = NOI ÷ Price. Its drivers are **tenant credit tier**, **remaining lease term (WALT)**,
+sector, rent escalations, location and the risk-free rate (Linneman Ch. 9; Fruitman Ch. 2;
+Hunter — "a bond wrapped in real estate"). This platform learns that relationship from comps
+and scores live listings: a positive residual (asking cap higher than the model's fair cap)
+means a **higher-yield / potentially underpriced** deal.
+
+## Architecture
+
+```
+Data (assessor sales · Boulder Group benchmarks · Census/ACS · OSRM   [CoStar/Placer in prod])
+      │  ETL (GeoPandas): geocode → trade areas → spatial join → validation → chunked upserts
+      ▼
+PostGIS warehouse  (tenants · properties · leases · comps · trade_areas · predictions)
+      │                                   │
+   ML (sklearn)                     FastAPI  (JWT RBAC: admin/analyst/broker/client/readonly)
+   GBR cap-rate model +             REST + GeoJSON
+   residual/anomaly signal                │
+      └───────────────┬──────────────────┘
+                      ▼
+        React + ArcGIS JS SDK — national deal map · mispricing table · model metrics
+```
+
+## Quick start (no Docker)
+
+```bash
+pip install -r requirements.txt
+python -m etl.pipeline        # generate + validate the dataset (data-accuracy gate)
+python -m ml.train            # train, register run, score live listings
+uvicorn api.main:app --reload # API + Swagger at http://localhost:8000/docs
+```
+Then open `web/index.html` for the map. Demo logins (password = username):
+`analyst`, `broker`, `client`, `readonly`, `admin`.
+
+## Full stack (Docker)
+
+```bash
+docker compose up --build     # PostGIS :5432 · API :8000 · web :8080
+```
+
+## Real ingest (M1)
+
+Ingest external net-lease listings and enrich each with real location intelligence
+— Census geocoding, ACS demographics, and a drive-time trade area:
+
+```bash
+python -m etl.pipeline --mode real --listings data/samples/listings_sample.csv
+# add --upsert to write to PostGIS (needs DATABASE_URL)
+```
+
+Free API keys unlock full enrichment (the pipeline still completes without them):
+
+```bash
+export CENSUS_API_KEY=...   # https://api.census.gov/data/key_signup.html  (ACS demographics)
+export ORS_API_KEY=...      # https://openrouteservice.org/dev/#/signup     (drive-time isochrones)
+```
+
+Without keys/network, geocoding falls back to provided lat/lng, the trade area
+falls back to a speed-scaled buffer, and demographics are flagged
+`unavailable` with placeholders — provenance is always recorded, never silently faked.
+
+## Current results (M0, synthetic data calibrated to Boulder Group Q2 2026)
+
+- Cap-rate model: **~24 bps MAE**, **R² 0.90** (against a ~20 bps injected noise floor).
+- Sanity: McDonald's-like IG QSR @ 18-yr term → **~4.3%**; Dollar General-like IG @ 13-yr → **~7.5%** — both inside published bands.
+- 8/8 tests passing; ETL validation gate green.
+
+## Explainability & 1031 (M2)
+
+```bash
+python -m ml.train --model xgb        # or gbr (default) / hgb
+curl -s localhost:8000/model/explain              # global feature importances
+curl -s localhost:8000/deals/D00007/explain       # per-deal drivers
+curl -s -XPOST localhost:8000/exchange/1031/match \
+     -d '{"price":5500000,"sector":"pharmacy","state":"TX","tenant_id":"walgreens"}'
+```
+Adding `tenant_id` cut MAE to **22.8 bps** (R² 0.911) and fixed the elite-credit
+miss: Chick-fil-A moved from a −88 bps blunder to −27 bps (a correct slight-premium read).
+Top global drivers: **credit tier (35%), sector (30%), remaining term, tenant identity**.
+
+## Repo layout
+
+```
+db/          schema.sql (PostGIS) + seeds (tenants, cap-rate benchmarks)
+etl/         synthetic · pipeline (synthetic+real) · validation · trade_area · upsert · config
+etl/sources/ geocode · census_acs · isochrone · tigerweb · assessor
+ml/          features · train (GBR/HGB/XGB) · predict · explain · exchange_1031 · monitoring
+api/         FastAPI · auth/security/db · observability · repo · routers (deals, model, exchange)
+web/         zero-build ArcGIS map (index.html) + Vite/React path
+deploy/      nginx reverse-proxy config (prod)
+docs/        ADRs (0001-0006) + operations runbook
+tests/       synthetic · validation · api · m1_ingest · m2 · m3
+.github/     CI: data gate → PostGIS schema check → train → pytest
+```
+
+## Milestones
+
+- **M0:** schema, seeds, synthetic engine, ML, API+RBAC, map, CI, docs. ✅
+- **M1:** real ingest — Census geocoder, ACS demographics, drive-time trade areas, chunked PostGIS upserts, offline-safe fallbacks. ✅
+- **M2:** tenant-identity enrichment, model explainability (permutation/SHAP), selectable GBR/HistGBR/XGBoost, and the 1031 exchange matcher. ✅
+- **M3:** production PostGIS deploy, hashed users-table auth, `/metrics` + `/ready`, PSI drift monitoring. ✅
+
+## Production deploy (M3)
+
+```bash
+cp .env.prod.example .env.prod           # set JWT_SECRET, DB password, keys
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm api python -m etl.load_to_db
+docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm api python -m etl.create_user --seed-demo
+```
+gunicorn (uvicorn workers) behind nginx; PostGIS-backed serving; **hashed** users
+(pbkdf2_sha256). Ops surface:
+
+- `GET /health` liveness · `GET /ready` readiness (DB or model artifact)
+- `GET /metrics` Prometheus (request counts, latency histogram, prediction counters)
+- `python -m ml.monitoring data/incoming.csv` PSI drift report (retrain trigger)
+- create users: `python -m etl.create_user --username you --role analyst --password ...`
+
+Auth degrades to demo users only when no `DATABASE_URL` is set (dev/CI).
+
+## Data & licensing note
+
+Production runs on licensed **CoStar / Crexi / Placer.AI**. This build uses only free/open
+sources plus a transparent synthetic generator calibrated to public benchmarks — **no scraping**.
+See `docs/adr/0002-synthetic-data-strategy.md`. Tenant credit ratings in `db/seeds/tenants.csv`
+are illustrative; refresh from a licensed feed in production.

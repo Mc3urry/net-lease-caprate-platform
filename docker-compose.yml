@@ -1,0 +1,61 @@
+# Dev stack — one command brings up everything, fully initialised:
+#   docker compose up --build     ->  open http://localhost:8080
+#
+# Flow: db starts -> `init` generates data, trains the model, loads PostGIS and
+# seeds demo users -> api + web start only after init succeeds, so the map is
+# populated on first load. Demo logins (password = username): analyst, broker,
+# client, readonly, admin.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: nl
+      POSTGRES_PASSWORD: nl
+      POSTGRES_DB: netlease
+    # No host port published — the api/init containers reach it as db:5432 on the
+    # compose network. (Avoids clashing with a local Postgres on 5432.)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nl", "-d", "netlease"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # one-shot: build dataset + model, load PostGIS, seed users, then exit
+  init:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg2://nl:nl@db:5432/netlease
+    command: >
+      sh -c "python -m etl.fetch_land || echo 'using bundled 110m land fallback' &&
+             python -m etl.pipeline &&
+             python -m ml.train &&
+             python -m etl.load_to_db &&
+             python -m etl.create_user --seed-demo"
+    depends_on:
+      db: { condition: service_healthy }
+    volumes: ["./:/app"]
+    restart: "no"
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+psycopg2://nl:nl@db:5432/netlease
+      JWT_SECRET: change-me-in-prod
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      init: { condition: service_completed_successfully }
+    command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
+    volumes: ["./:/app"]
+
+  web:
+    image: nginx:alpine
+    ports: ["8080:80"]
+    volumes: ["./web:/usr/share/nginx/html:ro"]
+    depends_on: [api]
+
+volumes:
+  pgdata:

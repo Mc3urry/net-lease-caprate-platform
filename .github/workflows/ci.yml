@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env: { POSTGRES_USER: nl, POSTGRES_PASSWORD: nl, POSTGRES_DB: netlease }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U nl" --health-interval 10s
+          --health-timeout 5s --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install -r requirements.txt
+      - name: Generate + validate data (data-accuracy gate)
+        run: python -m etl.pipeline
+      - name: Validate schema against live PostGIS
+        env: { PGPASSWORD: nl }
+        run: psql -h localhost -U nl -d netlease -f db/schema.sql
+      - name: Train model
+        run: python -m ml.train
+      - name: Tests
+        run: pytest -q

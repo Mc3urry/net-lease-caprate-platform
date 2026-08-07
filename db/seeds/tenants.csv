@@ -1,0 +1,43 @@
+tenant_id,name,ticker,is_public,sector,credit_rating,credit_tier,brand_strength
+mcdonalds,McDonald's,MCD,true,qsr,BBB+,IG,0.95
+chick-fil-a,Chick-fil-A,,false,qsr,NR,unrated,0.97
+starbucks,Starbucks,SBUX,true,coffee,BBB+,IG,0.90
+dutch-bros,Dutch Bros,BROS,true,coffee,NR,unrated,0.65
+wawa,Wawa,,false,convenience,NR,unrated,0.90
+seven-eleven,7-Eleven,SVNDY,true,convenience,A,IG,0.90
+circle-k,Circle K,ANCTF,true,convenience,BBB,IG,0.80
+quiktrip,QuikTrip,,false,convenience,NR,unrated,0.85
+walgreens,Walgreens,WBA,true,pharmacy,BB,sub-IG,0.50
+cvs,CVS,CVS,true,pharmacy,BBB,IG,0.70
+dollar-general,Dollar General,DG,true,dollar,BBB,IG,0.75
+dollar-tree,Dollar Tree,DLTR,true,dollar,BBB,IG,0.65
+family-dollar,Family Dollar,DLTR,true,dollar,BB+,sub-IG,0.55
+autozone,AutoZone,AZO,true,auto,BBB,IG,0.82
+oreilly,O'Reilly Auto Parts,ORLY,true,auto,BBB+,IG,0.82
+advance-auto,Advance Auto Parts,AAP,true,auto,BB,sub-IG,0.50
+take-5,Take 5 Oil Change,,false,auto,NR,unrated,0.55
+walmart,Walmart,WMT,true,grocery,AA,IG,0.98
+costco,Costco,COST,true,grocery,A+,IG,0.95
+kroger,Kroger,KR,true,grocery,BBB,IG,0.75
+whole-foods,Whole Foods (Amazon),AMZN,true,grocery,AA,IG,0.90
+aldi,Aldi,,false,grocery,NR,unrated,0.85
+home-depot,Home Depot,HD,true,home_improvement,A,IG,0.90
+lowes,Lowe's,LOW,true,home_improvement,BBB+,IG,0.85
+tractor-supply,Tractor Supply,TSCO,true,farm,BBB,IG,0.80
+taco-bell,Taco Bell (Yum!),YUM,true,qsr,BB,sub-IG,0.65
+kfc,KFC (Yum!),YUM,true,qsr,BB,sub-IG,0.60
+wendys,Wendy's,WEN,true,qsr,B+,sub-IG,0.48
+burger-king,Burger King (RBI),QSR,true,qsr,BB,sub-IG,0.55
+chipotle,Chipotle,CMG,true,qsr,NR,unrated,0.80
+raising-canes,Raising Cane's,,false,qsr,NR,unrated,0.75
+panera,Panera Bread,,false,qsr,NR,unrated,0.58
+chase,JPMorgan Chase,JPM,true,bank,A,IG,0.90
+bank-of-america,Bank of America,BAC,true,bank,A-,IG,0.85
+wells-fargo,Wells Fargo,WFC,true,bank,BBB+,IG,0.80
+fedex,FedEx,FDX,true,industrial,BBB,IG,0.80
+amazon,Amazon,AMZN,true,industrial,AA,IG,0.95
+davita,DaVita,DVA,true,medical,BB,sub-IG,0.55
+fresenius,Fresenius Medical Care,FMS,true,medical,BBB,IG,0.65
+planet-fitness,Planet Fitness,PLNT,true,fitness,BB,sub-IG,0.55
+life-time,Life Time Fitness,LTH,true,fitness,B+,sub-IG,0.50
+sherwin-williams,Sherwin-Williams,SHW,true,home_improvement,BBB,IG,0.80

@@ -1,0 +1,13 @@
+external_ref,address,city,state,zip,sector,building_sf,lot_sf,year_built,lease_type,tenant_id,remaining_term_years,escalation_pct,noi,price,cap_rate,status,lat,lng
+A001,3100 Forest Ln,Dallas,TX,75234,pharmacy,14500,58000,2008,NNN,walgreens,12,0.0,385000,5500000,7.00,listing,32.9010,-96.7690
+A002,1801 W Loop 340,Waco,TX,76712,dollar,9100,40000,2019,NNN,dollar-general,13,1.0,95000,1319000,7.20,listing,31.5100,-97.2100
+A003,5900 Preston Rd,Plano,TX,75024,qsr,4000,42000,2015,ground,mcdonalds,18,1.5,165000,3750000,4.40,listing,33.0870,-96.8020
+A004,9500 Katy Fwy,Houston,TX,77024,convenience,3000,30000,2017,NNN,seven-eleven,11,1.0,210000,3889000,5.40,listing,29.7830,-95.5400
+A005,4200 S Lamar Blvd,Austin,TX,78704,coffee,2200,24000,2016,NN,starbucks,8,1.25,145000,2685000,5.40,listing,30.2350,-97.7990
+A006,7300 San Pedro Ave,San Antonio,TX,78216,auto,7000,32000,2012,NNN,autozone,9,1.0,155000,2541000,6.10,listing,29.5250,-98.4990
+A007,3500 Preston Rd,Frisco,TX,75034,qsr,4800,50000,2020,ground,chick-fil-a,16,1.5,220000,5116000,4.30,listing,33.1610,-96.8230
+A008,6100 Camp Bowie Blvd,Fort Worth,TX,76116,grocery,19000,90000,2018,NNN,aldi,12,1.0,480000,7619000,6.30,listing,32.7280,-97.4130
+A009,1200 N Collins St,Arlington,TX,76011,auto,7000,30000,2010,NNN,advance-auto,7,1.0,175000,2187000,8.00,listing,32.7570,-97.1080
+A010,3300 W Airport Fwy,Irving,TX,75062,pharmacy,13000,55000,2009,NNN,cvs,15,1.0,400000,6612000,6.05,listing,32.8400,-96.9800
+A011,1820 N Town East Blvd,Mesquite,TX,75150,dollar,10000,42000,2016,NNN,dollar-tree,8,1.0,110000,1447000,7.60,listing,32.7830,-96.6010
+A012,4500 N Garland Ave,Garland,TX,75040,qsr,2800,28000,2014,absolute,wendys,12,1.5,130000,2047000,6.35,listing,32.9560,-96.6390

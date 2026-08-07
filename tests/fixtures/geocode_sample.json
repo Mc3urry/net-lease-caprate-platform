@@ -1,0 +1,8 @@
+{"result":{"addressMatches":[{
+  "matchedAddress":"1600 AMPHITHEATRE PKWY, MOUNTAIN VIEW, CA, 94043",
+  "coordinates":{"x":-122.083521249656,"y":37.423120361623},
+  "addressComponents":{"zip":"94043","city":"MOUNTAIN VIEW","state":"CA"},
+  "geographies":{
+    "Census Tracts":[{"GEOID":"06085504601","POP100":1031,"BASENAME":"5046.01"}],
+    "Census Blocks":[{"GEOID":"060855046011069","STATE":"06","COUNTY":"085","TRACT":"504601","BLKGRP":"1","POP100":19}]
+  }}]}}
