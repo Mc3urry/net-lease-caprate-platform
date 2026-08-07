@@ -35,21 +35,33 @@ Hunter — "a bond wrapped in real estate"). This platform learns that relations
 and scores live listings: a positive residual (asking cap higher than the model's fair cap)
 means a **higher-yield / potentially underpriced** deal.
 
+## Documentation
+
+- **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** — using the web app, by role
+- **[docs/CRE_CONCEPTS.md](docs/CRE_CONCEPTS.md)** — the commercial-real-estate concepts the model encodes (with book references)
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** — architecture & workflow diagrams
+- **[docs/runbook.md](docs/runbook.md)** — operations runbook · **[docs/adr/](docs/adr/)** — architecture decision records (0001–0006)
+
 ## Architecture
 
+```mermaid
+flowchart TD
+  subgraph SRC["Data sources"]
+    A1["County assessor sales"]
+    A2["Boulder Group benchmarks"]
+    A3["Census geocoder + ACS"]
+    A4["OSRM drive-times"]
+    A5["CoStar / Placer.AI (prod)"]
+  end
+  SRC --> ETL["ETL (GeoPandas)<br/>geocode → trade areas → validate → chunked upserts"]
+  ETL --> DB[("PostGIS warehouse<br/>tenants · properties · leases · comps · trade_areas · predictions")]
+  DB --> ML["ML (scikit-learn)<br/>cap-rate model + residual / anomaly"]
+  DB --> API["FastAPI<br/>JWT RBAC · REST + GeoJSON"]
+  ML --> API
+  API --> WEB["React + ArcGIS JS SDK<br/>national deal map · filters · role-gated tools"]
 ```
-Data (assessor sales · Boulder Group benchmarks · Census/ACS · OSRM   [CoStar/Placer in prod])
-      │  ETL (GeoPandas): geocode → trade areas → spatial join → validation → chunked upserts
-      ▼
-PostGIS warehouse  (tenants · properties · leases · comps · trade_areas · predictions)
-      │                                   │
-   ML (sklearn)                     FastAPI  (JWT RBAC: admin/analyst/broker/client/readonly)
-   GBR cap-rate model +             REST + GeoJSON
-   residual/anomaly signal                │
-      └───────────────┬──────────────────┘
-                      ▼
-        React + ArcGIS JS SDK — national deal map · mispricing table · model metrics
-```
+
+> More diagrams (deal-scoring, real-ingest, auth/RBAC, 1031) in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Quick start (no Docker)
 
