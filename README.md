@@ -60,7 +60,8 @@ python -m ml.train            # train, register run, score live listings
 uvicorn api.main:app --reload # API + Swagger at http://localhost:8000/docs
 ```
 Then open `web/index.html` for the map. Demo logins (password = username):
-`analyst`, `broker`, `client`, `readonly`, `admin`.
+`analyst`, `broker`, `client`, `readonly`, `admin`. See
+**[docs/USER_GUIDE.md](docs/USER_GUIDE.md)** for what each role can do and how to use every tool.
 
 ## Full stack (Docker)
 
