@@ -1,5 +1,10 @@
 # National Net-Lease Cap-Rate Intelligence Platform
 
+[![CI](https://github.com/Mc3urry/net-lease-caprate-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/Mc3urry/net-lease-caprate-platform/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11-blue)
+![Stack](https://img.shields.io/badge/stack-PostGIS%20%C2%B7%20FastAPI%20%C2%B7%20scikit--learn%20%C2%B7%20ArcGIS-0b7285)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 A full-stack, spatially-aware system that ingests single-tenant net-lease (STNL) property
 listings and comps, **predicts a fair cap rate** from tenant credit, remaining lease term,
 sector, escalations, location and interest rates, **flags mispriced deals**, and serves it
@@ -8,6 +13,17 @@ all through a REST API and a national ArcGIS deal map.
 > Portfolio project mirroring the class of tool **SRS Capital Markets** ($3.5B in 2025)
 > builds for its net-lease investor clients. Reuses a PostGIS + GeoPandas ETL +
 > scikit-learn + FastAPI + React/ArcGIS architecture.
+
+## Screenshots
+
+<!-- Capture these from the running app (docker compose up -> http://localhost:8080) and drop
+     the files in docs/screenshots/. A short GIF of filtering the map is the strongest asset. -->
+| National deal map (clustered, signal-colored) | Role-based login & tools |
+| --- | --- |
+| ![Deal map](docs/screenshots/map.png) | ![Login](docs/screenshots/login.png) |
+
+*Green = underpriced (asking cap above the model's fair cap), red = rich. Filter by signal,
+sector, and mispricing; click a deal for its drivers.*
 
 ---
 
