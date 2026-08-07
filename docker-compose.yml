@@ -50,12 +50,36 @@ services:
       init: { condition: service_completed_successfully }
     command: uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
     volumes: ["./:/app"]
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/ready').getcode()==200 else 1)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
 
   web:
     image: nginx:alpine
     ports: ["8080:80"]
     volumes: ["./web:/usr/share/nginx/html:ro"]
     depends_on: [api]
+
+  # prints a clickable banner once the API is healthy (Ctrl+Click the map URL)
+  ready:
+    image: alpine:3.20
+    depends_on:
+      api: { condition: service_healthy }
+    command: >
+      sh -c "echo '';
+             echo '  ============================================================';
+             echo '     Net-Lease Cap-Rate Platform is UP';
+             echo '';
+             echo '     Map        ->  http://localhost:8080';
+             echo '     API docs   ->  http://localhost:8000/docs';
+             echo '     Metrics    ->  http://localhost:8000/metrics';
+             echo '';
+             echo '     Demo login: analyst / analyst  (roles differ in access)';
+             echo '  ============================================================';
+             echo ''"
+    restart: "no"
 
 volumes:
   pgdata:
